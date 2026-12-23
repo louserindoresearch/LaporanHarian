@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Laporan Harian & Arsip</title>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <!--
+    HANDOFF NOTES — INDEX.HTML (V3 UI)
+    Tujuan: Desain ulang total mobile-first & desktop-friendly untuk pemula.
+            - Semua kolom punya label jelas di atasnya.
+            - Karyawan NONAKTIF tidak muncul di dropdown input (#fNama).
+            - Bagian otomatis terpasang saat nama karyawan dipilih.
+  -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">📋</div>
+      <div>
+        <h1>Laporan Harian &amp; Arsip</h1>
+        <p id="roleBadge" class="badge badge-viewer">Mode: Viewer (Lihat Saja)</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnRefreshCache" class="btn btn-ghost hidden" type="button">🔄 Segarkan Data</button>
+      <button id="btnAdminLogin" class="btn btn-primary" type="button">🔒 Masuk Admin</button>
+      <button id="btnAdminLogout" class="btn btn-ghost hidden" type="button">Keluar</button>
+    </div>
+  </header>
+
+  <nav class="tabs-wrap" aria-label="Pilih Menu">
+    <div class="tabs">
+      <button class="tab active" data-module="laporan" type="button">📝 Laporan Harian</button>
+      <button class="tab" data-module="arsip" type="button">📷 Arsip Foto</button>
+      <button class="tab" data-module="sn" type="button">🔢 Serial Number</button>
+      <button class="tab hidden" id="tabSettings" data-module="settings" type="button">👥 Kelola Karyawan</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== BAGIAN DATA (LAPORAN / ARSIP / SN) ==================== -->
+    <section id="dataSection" class="stack">
+
+      <!-- FORM INPUT KHUSUS ADMIN -->
+      <section id="adminPanel" class="card card-accent hidden">
+        <div class="panel-header">
+          <div>
+            <h2 id="formTitle">➕ Tambah Data Baru</h2>
+            <p class="helper">Isi form di bawah ini, lalu tekan tombol <strong>Simpan Data</strong>.</p>
+          </div>
+          <button id="btnCancelEdit" class="btn btn-secondary hidden" type="button">Batal Edit</button>
+        </div>
+
+        <form id="entryForm" class="form-grid">
+          <div class="field">
+            <label for="fTanggal">1. Tanggal Pengerjaan</label>
+            <input id="fTanggal" type="date" required />
+          </div>
+
+          <div class="field">
+            <label for="fNama">2. Nama Karyawan <span class="label-hint">(Hanya yg Aktif)</span></label>
+            <select id="fNama" required>
+              <option value="">-- Pilih Nama Karyawan --</option>
+            </select>
+            <input id="fNamaManual" class="hidden mt-sm" type="text" placeholder="Ketik nama karyawan manual..." />
+            <input id="fBagianManual" class="hidden mt-sm" type="text" placeholder="Ketik bagian manual (mis. LEADER)..." />
+          </div>
+
+          <div class="field">
+            <label>Bagian <span class="label-hint">(Otomatis)</span></label>
+            <div class="attached-box" aria-live="polite">
+              <span class="attached-dot"></span>
+              <strong id="fBagianPreview">Belum dipilih</strong>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fProyek">3. Nama Proyek <span class="label-hint">(Otomatis Kapital)</span></label>
+            <input id="fProyek" type="text" placeholder="Contoh: RENOVASI GEDUNG A" required />
+          </div>
+
+          <div class="field">
+            <label for="fKode">4. Kode Proyek <span class="label-hint">(Opsional)</span></label>
+            <input id="fKode" type="text" placeholder="Contoh: L123 / R1415" />
+          </div>
+
+          <div id="groupLaporan" class="field field-full">
+            <label for="fLaporan">5. Laporan Pekerjaan <span class="label-hint">(1 baris = 1 poin)</span></label>
+            <textarea id="fLaporan" rows="4" placeholder="Tulis pekerjaan yang sudah selesai di sini..."></textarea>
+
+            <label for="fKendala" class="mt-sm">6. Kendala di Lapangan <span class="label-hint">(Kosongkan jika aman)</span></label>
+            <input id="fKendala" type="text" placeholder="Contoh: Menunggu kiriman kabel" />
+          </div>
+
+          <div id="groupArsip" class="field field-full hidden">
+            <label for="fKeterangan">5. Keterangan Foto / Catatan</label>
+            <input id="fKeterangan" type="text" placeholder="Contoh: Foto panel sebelum & sesudah" />
+
+            <label for="fPhotos" class="mt-sm">6. Upload Foto <span class="label-hint">(Bisa pilih lebih dari 1)</span></label>
+            <input id="fPhotos" class="file-input" type="file" accept="image/*" multiple />
+          </div>
+
+          <div class="field-full form-footer">
+            <button id="btnSubmitForm" class="btn btn-primary btn-lg" type="submit">💾 Simpan Data</button>
+            <span id="statusMsg" class="status-pill" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- PLACEHOLDER MODUL SN -->
+      <section id="placeholderBox" class="card card-info hidden">
+        <h2>ℹ️ Modul Serial Number Sedang Disiapkan</h2>
+        <p class="helper">Folder penyimpanan <code>02_SERIAL_NUMBER</code> sudah siap digunakan saat sheet SN diaktifkan.</p>
+      </section>
+
+      <!-- FILTER & PENCARIAN -->
+      <section class="card">
+        <div class="panel-header mb-sm">
+          <div>
+            <h2>🔍 Cari &amp; Urutkan Data</h2>
+            <p class="helper">Ketik kata kunci untuk mencari cepat, atau gunakan filter di bawah.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btnExportCsv" class="btn btn-secondary btn-sm" type="button">⬇ Unduh CSV</button>
+          </div>
+        </div>
+
+        <div class="filters-grid">
+          <div class="field field-suggest">
+            <label for="filterQ">Cari Nama / Proyek</label>
+            <input id="filterQ" type="search" autocomplete="off" placeholder="Ketik mis. Erlan atau nama proyek..." />
+            <div id="suggestQ" class="suggest-box hidden" role="listbox"></div>
+          </div>
+
+          <div class="field">
+            <label for="filterBagian">Bagian</label>
+            <select id="filterBagian">
+              <option value="">Semua Bagian</option>
+            </select>
+          </div>
+
+          <div class="field field-suggest">
+            <label for="filterKode">Kode Proyek</label>
+            <input id="filterKode" type="text" autocomplete="off" placeholder="Mis. L123" />
+            <div id="suggestKode" class="suggest-box hidden" role="listbox"></div>
+          </div>
+
+          <div class="field">
+            <label for="filterStart">Dari Tanggal</label>
+            <input id="filterStart" type="date" />
+          </div>
+
+          <div class="field">
+            <label for="filterEnd">Sampai Tanggal</label>
+            <input id="filterEnd" type="date" />
+          </div>
+
+          <div class="field">
+            <label for="sortField">Urutkan Berdasarkan</label>
+            <select id="sortField">
+              <option value="TANGGAL PENGERJAAN">Tanggal Pengerjaan</option>
+              <option value="NAMA PROYEK">Nama Proyek</option>
+              <option value="KODE PROYEK">Kode Proyek</option>
+              <option value="NAMA KARYAWAN">Nama Karyawan</option>
+              <option value="BAGIAN">Bagian</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sortDir">Arah Urutan</label>
+            <select id="sortDir">
+              <option value="desc">Terbaru / Z → A</option>
+              <option value="asc">Terlama / A → Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-buttons">
+          <button id="btnApplyFilter" class="btn btn-primary" type="button">Terapkan Filter</button>
+          <button id="btnResetFilter" class="btn btn-secondary" type="button">Reset Semua</button>
+        </div>
+      </section>
+
+      <!-- HASIL DATA -->
+      <section class="card">
+        <div class="table-meta">
+          <span id="totalCount" class="count-chip">0 data</span>
+          <span id="activeModuleLabel" class="helper">Modul: Laporan Harian</span>
+        </div>
+
+        <!-- Tampilan Kartu untuk HP -->
+        <div id="mobileCards" class="mobile-cards"></div>
+
+        <!-- Tampilan Tabel untuk Desktop / Laptop -->
+        <div class="table-wrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== PENGATURAN KARYAWAN (ADMIN) ==================== -->
+    <section id="settingsPanel" class="card hidden">
+      <div class="panel-header">
+        <div>
+          <h2>👥 Kelola Daftar Karyawan</h2>
+          <p id="empSummary" class="helper">Total: 0 karyawan</p>
+          <p class="helper">Karyawan berstatus <strong>NONAKTIF</strong> otomatis disembunyikan dari pilihan input laporan/arsip.</p>
+        </div>
+        <div class="actions">
+          <button id="btnSyncEmployeesFromData" class="btn btn-secondary btn-sm" type="button">Ambil dari Riwayat</button>
+          <button id="btnExportEmployees" class="btn btn-secondary btn-sm" type="button">Export JSON</button>
+          <label class="btn btn-secondary btn-sm file-btn">
+            Import JSON
+            <input id="importEmployeesFile" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <form id="employeeForm" class="form-grid mt-md">
+        <div class="field">
+          <label for="empName">Nama Lengkap</label>
+          <input id="empName" type="text" placeholder="Contoh: Erlan Eriansyah" required />
+        </div>
+
+        <div class="field">
+          <label for="empPenempatan">Penempatan</label>
+          <input id="empPenempatan" type="text" placeholder="Contoh: WORKSHOP / SITE" />
+        </div>
+
+        <div class="field">
+          <label for="empBagian">Bagian <span class="label-hint">(Bisa ketik bebas)</span></label>
+          <input id="empBagian" type="text" list="bagianSuggestions" placeholder="Mis. EL1, LEADER, SPV" required />
+          <datalist id="bagianSuggestions"></datalist>
+        </div>
+
+        <div class="field">
+          <label for="empStatus">Status Karyawan</label>
+          <select id="empStatus">
+            <option value="AKTIF">AKTIF (Bisa dipilih saat input)</option>
+            <option value="NONAKTIF">NONAKTIF (Terkunci / disembunyikan)</option>
+          </select>
+        </div>
+
+        <div class="field-full form-footer">
+          <button class="btn btn-primary" type="submit">💾 Simpan Karyawan</button>
+        </div>
+      </form>
+
+      <div id="employeeList" class="emp-list"></div>
+    </section>
+  </main>
+
+  <!-- MODAL LOGIN ADMIN -->
+  <dialog id="loginDialog">
+    <form id="loginForm" method="dialog" class="dialog-card">
+      <div class="dialog-head">
+        <h3>🔒 Masuk Mode Admin</h3>
+        <p class="helper">Masukkan PIN Admin untuk menambah, mengedit, atau menghapus data.</p>
+      </div>
+      <div class="field">
+        <label for="adminPinInput">PIN Admin</label>
+        <input id="adminPinInput" type="password" placeholder="Ketik PIN di sini..." required />
+      </div>
+      <div class="dialog-actions">
+        <button id="btnCloseDialog" class="btn btn-secondary" type="button">Batal</button>
+        <button class="btn btn-primary" type="submit">Masuk</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
